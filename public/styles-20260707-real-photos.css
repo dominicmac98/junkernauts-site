@@ -1519,12 +1519,13 @@ body.night-mode {
 body.night-mode .band,
 body.night-mode .quote-section,
 body.night-mode .brothers-section,
-body.night-mode .job-gallery-section,
+body.night-mode:where(:not(.home-page)) .job-gallery-section,
 body.night-mode .seo-section {
   background: #07111d;
 }
 
-body.night-mode section:not(.dark-section):not(.hero):not(.page-hero),
+/* The homepage sets its own alternating section colors in home.css. */
+body.night-mode:where(:not(.home-page)) section:not(.dark-section):not(.hero):not(.page-hero),
 body.night-mode .mini-contact {
   background-color: #0a1624;
 }

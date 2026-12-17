@@ -12,11 +12,12 @@
 }
 .night-mode .home {
   --paper: #0a1723;
-  --wash: #102334;
+  --wash: #142f46;
   --ink: #f5faff;
   --copy: #bdcfdd;
   --action: #7dcffe;
-  --rule: #30485b;
+  --rule: #405f77;
+  --control-edge: #6c8faa;
 }
 .home .home-wrap { width: min(90%, 1320px); margin-inline: auto; }
 .home :is(section, article, [id]) { scroll-margin-top: 110px; }
@@ -66,7 +67,7 @@
   transition: background-color .15s;
 }
 .home .book-job:hover { background: #004d89; }
-.home .send-photos { color: var(--ink); background: none; border: 1px solid var(--rule); }
+.home .send-photos { color: var(--ink); background: none; border: 1px solid var(--control-edge, var(--rule)); }
 .home .send-photos:hover { background: var(--wash); border-color: var(--action); }
 .lead-price { font-size: .9rem; color: var(--copy); }
 .lead-price a { font-weight: 700; color: var(--ink); }
@@ -89,7 +90,7 @@
 .job-switch button { border-radius: 5px; min-height: 40px; padding-inline: 12px; font-weight: 700; color: var(--copy); }
 .job-switch button:hover { color: var(--action); }
 .job-switch button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-.job-switch [data-home-pause] { border: 1px solid var(--rule); }
+.job-switch [data-home-pause] { border: 1px solid var(--control-edge, var(--rule)); }
 .pickup, .home .job-gallery-section { background: var(--wash); }
 .home-heading, .home-contact .home-wrap { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px; }
 .home-heading { margin-bottom: 32px; }
@@ -124,7 +125,7 @@
 .review-carousel.is-ready .review-carousel-controls, .review-dots { display: flex; align-items: center; }
 .review-carousel-controls { gap: 8px; margin-top: 10px; }
 .review-dots { flex-wrap: wrap; justify-content: center; }
-.home .review-carousel-button { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--rule); font: 1.75rem/1 Arial, sans-serif; }
+.home .review-carousel-button { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--control-edge, var(--rule)); font: 1.75rem/1 Arial, sans-serif; }
 .home .review-carousel-button:hover { background: var(--wash); }
 .home .review-dot { display: grid; place-items: center; width: 24px; height: 36px; }
 .review-dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--rule); }

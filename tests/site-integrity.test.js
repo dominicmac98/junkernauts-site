@@ -271,9 +271,24 @@ test("Recent Jobs leads with the Ypsilanti basement and preserves Novi, Monroe a
   for (const image of ["before", "after", "loaded"]) {
     assert.ok(section.includes(`assets/ann-arbor-basement-cleanout-${image}.webp`));
   }
-  assert.match(html, /styles-20260707-real-photos\.css\?v=20260915-monroe/);
+  assert.match(html, /styles-20260707-real-photos\.css\?v=20261216-panels/);
   const css = await readFile(path.join(publicDir, "styles-20260707-real-photos.css"), "utf8");
   assert.match(css, /\.photo-card img \{[^}]*height: auto;/);
+});
+
+test("night mode leaves the alternating homepage panels and booking background intact", async () => {
+  const [html, shared, home] = await Promise.all(
+    ["index.html", "styles-20260707-real-photos.css", "home.css"].map(file => readFile(path.join(publicDir, file), "utf8")),
+  );
+  assert.match(html, /<body class="home-page">/);
+  assert.doesNotMatch(shared, /body\.night-mode\s+(?:section:not\(|\.job-gallery-section\b)/,
+    "shared night-mode backgrounds must not override the homepage");
+  const palette = home.match(/\.night-mode \.home\s*\{([^}]+)\}/)?.[1] ?? "";
+  const paper = palette.match(/--paper:\s*([^;]+)/)?.[1];
+  const wash = palette.match(/--wash:\s*([^;]+)/)?.[1];
+  assert.ok(paper && wash && paper !== wash);
+  assert.match(home, /\.pickup, \.home \.job-gallery-section\s*\{[^}]*background:\s*var\(--wash\)/);
+  assert.match(home, /\.home-contact\s*\{[^}]*background:\s*#[0-9a-f]+/i);
 });
 
 test("before-and-after photo grids reset markup dimensions for consistent crops", async () => {
