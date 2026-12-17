@@ -278,7 +278,7 @@ test("each page has one main landmark and the homepage prioritizes just one comp
   }
   const home = pages.find(page => page.route === "/");
   const photos = tags(home.html, "img").filter(tag => tag["data-home-photo"]);
-  assert.equal(photos.length, 14);
+  assert.equal(photos.length, 16, "one hero comparison and seven recent jobs");
   assert.equal(new Set(photos.map(photo => photo.src)).size, photos.length);
   assert.deepEqual(photos.filter(photo => photo.fetchpriority === "high").map(photo => photo.src),
     ["assets/garage-cleanout-before.webp"]);

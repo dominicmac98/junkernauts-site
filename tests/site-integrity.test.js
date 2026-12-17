@@ -57,6 +57,7 @@ const localCityHeroes = {
   "brighton": "patio-cleanout-before.webp",
   "detroit": "detroit-construction-yard-cleanup-before.webp",
   "novi": "novi-basement-cleanout-before.webp",
+  "ypsilanti": "ypsilanti-basement-cleanout-before.webp",
 };
 
 for (const page of (await readdir(publicDir)).filter((file) => /^junk-removal-.+-mi\.html$/.test(file))) {
@@ -245,18 +246,24 @@ for (const page of ["index.html", "service-areas.html", "construction-debris-rem
   });
 }
 
-test("Recent Jobs features the Novi cleanouts and preserves the Monroe and Ann Arbor galleries", async () => {
+test("Recent Jobs leads with the Ypsilanti basement and preserves Novi, Monroe and Ann Arbor", async () => {
   const html = await readFile(path.join(publicDir, "index.html"), "utf8");
   const section = html.match(/<section class="job-gallery-section"[\s\S]*?<\/section>/)?.[0];
   assert.ok(section);
   assert.match(section, /id="recent-jobs"/);
   assert.match(section, />Recent Jobs</);
+  const photos = [...section.matchAll(/<img\b[^>]*>/g)].map(match => imageAttributes(match[0]))
+    .filter(photo => photo["data-home-photo"]);
+  assert.deepEqual(photos.slice(0, 2).map(photo => photo.src), [
+    "assets/ypsilanti-basement-cleanout-before.webp",
+    "assets/ypsilanti-basement-cleanout-after.webp",
+  ]);
   for (const project of ["novi-basement-cleanout", "novi-closet-cleanout"]) {
     for (const stage of ["before", "after"]) {
       const photo = `assets/${project}-${stage}.webp`;
-      assert.ok(section.includes(photo), `show the new ${project} ${stage} photo`);
+      assert.ok(photos.some(image => image.src === photo), `preserve the ${project} ${stage} photo`);
       assert.ok(section.indexOf(photo) < section.indexOf("monroe-decking-removal-before.webp"),
-        "new Novi jobs should precede older projects");
+        "Novi jobs should precede older projects");
     }
   }
   assert.match(section, /href="service-areas#monroe-decking-removal"/);
