@@ -1,5 +1,5 @@
 (() => {
-  const interval = 5000;
+  const interval = 3500;
 
   function initializeGallery() {
     const cards = Array.from(document.querySelectorAll('[data-home-comparison]'));
@@ -44,7 +44,7 @@
         pauseButton.setAttribute('aria-label', state.paused
           ? 'Play automatic photo changes'
           : 'Pause automatic photo changes');
-        if (status) status.textContent = state.paused ? 'Auto paused' : 'Auto · every 5 seconds';
+        if (status) status.textContent = state.paused ? 'Auto paused' : `Auto · every ${interval / 1000} seconds`;
       }
 
       function schedule() {

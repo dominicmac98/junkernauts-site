@@ -386,12 +386,21 @@ test("every public page shows the daily business hours and structured hours", as
     const page = path.basename(htmlPath);
 
     if (page === "404.html") continue; // Error pages do not describe the business entity.
-    assert.match(
-      html,
-      /<p class="footer-contact footer-hours"><strong>Hours:<\/strong> Daily, 8 AM &ndash; 6 PM<\/p>/,
-      page,
-    );
-    assert.match(html, /"openingHoursSpecification": \{[\s\S]*"dayOfWeek": \[[\s\S]*"Monday"[\s\S]*"Sunday"[\s\S]*"opens": "08:00"[\s\S]*"closes": "18:00"/, page);
+    const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const footer = html.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)?.[1] ?? "";
+    const hours = footer.match(/<dl aria-labelledby="hours-label">([\s\S]*?)<\/dl>/)?.[1] ?? "";
+    assert.match(footer, /id="hours-label">Hours</, page);
+    const entries = [...hours.matchAll(/<dt>([^<]+)<\/dt><dd>(.*?)<\/dd>/g)];
+    assert.deepEqual(entries.map(entry => entry[1]), days, page);
+    const business = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+      .map(match => JSON.parse(match[1])).find(node => node["@type"] === "LocalBusiness");
+    const schedule = business.openingHoursSpecification;
+    assert.deepEqual(schedule.dayOfWeek, days, page);
+    assert.equal(schedule.opens, "08:00", page);
+    assert.equal(schedule.closes, "18:00", page);
+    for (const [, day, times] of entries) {
+      assert.equal(times, '<time datetime="08:00">8 a.m.</time> to <time datetime="18:00">6 p.m.</time>', page + " " + day);
+    }
   }
 });
 

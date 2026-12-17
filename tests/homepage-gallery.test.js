@@ -5,6 +5,8 @@ import test from 'node:test';
 
 const source = await readFile(new URL('../public/homepage-gallery-20261031.js', import.meta.url), 'utf8');
 
+const interval = 3500;
+
 function element(extra = {}) {
   const listeners = new Map();
   return {
@@ -92,21 +94,22 @@ function setup({ count = 3, reduced = false, hidden = false, loading = false, in
   return { cards, timers, document, window, motion, context, advance };
 }
 
-test('all three comparisons rotate Before → After → Before every five seconds without changing image descriptions', () => {
+test('all three comparisons rotate Before → After → Before every 3.5 seconds without changing image descriptions', () => {
   const page = setup();
   for (const item of page.cards) {
     assert.equal(item.card.dataset.homeCurrent, 'before');
     assert.equal(item.before.hidden, false);
     assert.equal(item.after.hidden, true);
     assert.equal(item.controls.hidden, false);
+    assert.equal(item.status.textContent, `Auto · every ${interval / 1000} seconds`);
     assert.ok(item.classes.has('is-enhanced'));
   }
   assert.equal(page.timers.size, 3);
-  page.advance(4999);
+  page.advance(interval - 1);
   assert.ok(page.cards.every(item => item.card.dataset.homeCurrent === 'before'));
   page.advance(1);
   assert.ok(page.cards.every(item => item.card.dataset.homeCurrent === 'after'));
-  page.advance(5000);
+  page.advance(interval);
   for (const item of page.cards) {
     assert.equal(item.card.dataset.homeCurrent, 'before');
     assert.equal(item.before.alt, 'Before the cleanup');
@@ -117,14 +120,15 @@ test('all three comparisons rotate Before → After → Before every five second
   assert.equal(page.timers.size, 3);
 });
 
-test('manual selection restarts a full five-second interval for only that comparison', () => {
+test('manual selection restarts a full 3.5-second interval for only that comparison', () => {
   const page = setup();
-  page.advance(4000);
+  const remaining = 1000;
+  page.advance(interval - remaining);
   page.cards[0].afterButton.dispatch('click');
   assert.equal(page.cards[0].card.dataset.homeCurrent, 'after');
-  page.advance(1000);
+  page.advance(remaining);
   assert.ok(page.cards.every(item => item.card.dataset.homeCurrent === 'after'));
-  page.advance(3999);
+  page.advance(interval - remaining - 1);
   assert.equal(page.cards[0].card.dataset.homeCurrent, 'after');
   page.advance(1);
   assert.equal(page.cards[0].card.dataset.homeCurrent, 'before');
@@ -140,15 +144,16 @@ test('Pause holds an image, allows manual selection, and Play resumes with a fre
   assert.equal(item.pauseButton.textContent, 'Play');
   assert.equal(item.status.textContent, 'Auto paused');
   assert.equal(page.timers.size, 2);
-  page.advance(20000);
+  page.advance(interval * 4);
   assert.equal(item.card.dataset.homeCurrent, 'before');
   item.afterButton.dispatch('click');
-  page.advance(10000);
+  page.advance(interval * 2);
   assert.equal(item.card.dataset.homeCurrent, 'after');
   assert.equal(page.timers.size, 2);
   item.pauseButton.dispatch('click');
   assert.equal(item.pauseButton.textContent, 'Pause');
-  page.advance(4999);
+  assert.equal(item.status.textContent, `Auto · every ${interval / 1000} seconds`);
+  page.advance(interval - 1);
   assert.equal(item.card.dataset.homeCurrent, 'after');
   page.advance(1);
   assert.equal(item.card.dataset.homeCurrent, 'before');
@@ -159,7 +164,7 @@ test('reduced motion prevents automatic changes until explicitly played and paus
   assert.equal(page.timers.size, 0);
   assert.ok(page.cards.every(item => item.pauseButton.textContent === 'Play'));
   page.cards[0].pauseButton.dispatch('click');
-  page.advance(5000);
+  page.advance(interval);
   assert.equal(page.cards[0].card.dataset.homeCurrent, 'after');
   assert.equal(page.cards[1].card.dataset.homeCurrent, 'before');
   page.motion.dispatch('change', { matches: true });
@@ -170,15 +175,15 @@ test('reduced motion prevents automatic changes until explicitly played and paus
 
 test('hidden tabs suspend timers and resume from the current image without advancing in the background', () => {
   const page = setup();
-  page.advance(4000);
+  page.advance(interval - 1000);
   page.document.hidden = true;
   page.document.dispatch('visibilitychange');
   assert.equal(page.timers.size, 0);
-  page.advance(20000);
+  page.advance(interval * 4);
   assert.ok(page.cards.every(item => item.card.dataset.homeCurrent === 'before'));
   page.document.hidden = false;
   page.document.dispatch('visibilitychange');
-  page.advance(4999);
+  page.advance(interval - 1);
   assert.ok(page.cards.every(item => item.card.dataset.homeCurrent === 'before'));
   page.advance(1);
   assert.ok(page.cards.every(item => item.card.dataset.homeCurrent === 'after'));
@@ -194,7 +199,7 @@ test('pagehide cancels work and a restored page resumes without creating duplica
   page.window.dispatch('pageshow');
   page.window.dispatch('pageshow');
   assert.equal(page.timers.size, 2);
-  page.advance(5000);
+  page.advance(interval);
   assert.equal(page.cards[0].card.dataset.homeCurrent, 'before');
   assert.equal(page.cards[1].card.dataset.homeCurrent, 'after');
 });
