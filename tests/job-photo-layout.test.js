@@ -61,21 +61,23 @@ test("homepage preserves the existing Novi and South Lyon pairs while keeping De
   const projectsStart = html.indexOf('id="more-local-jobs"');
   assert.ok(projectsStart >= 0, "preserve the original local-job gallery");
   const projects = html.slice(projectsStart, html.indexOf("</section>", projectsStart));
-  const cards = [...projects.matchAll(/<article\b[^>]*class="home-project-card"[^>]*>([\s\S]*?)<\/article>/g)]
+  const cards = [...projects.matchAll(/<article\b[^>]*class="job-pair"[^>]*>([\s\S]*?)<\/article>/g)]
     .map((match) => match[1]);
-  assert.equal(cards.length, 2);
-  for (const [index, [prefix, city, href]] of [
+  assert.equal(cards.length, 6);
+  for (const [prefix, city, href] of [
     ["novi-sectional-removal", "Novi", "furniture-removal#novi-sectional-removal"],
     ["south-lyon-shed-demolition", "South Lyon", "light-demolition#south-lyon-shed-demolition"],
-  ].entries()) {
-    const card = cards[index];
+  ]) {
+    const matches = cards.filter(card => card.includes(prefix + "-before.webp"));
+    assert.equal(matches.length, 1, "one comparison per project");
+    const [card] = matches;
     assert.ok(card.includes(city));
     assert.ok(card.includes(`href="${href}"`));
     const images = [...card.matchAll(/<img\b[^>]*>/g)].map((match) => attributes(match[0]));
     assert.deepEqual(images.map((image) => image.src), [
       `assets/${prefix}-before.webp`, `assets/${prefix}-after.webp`,
     ]);
-    assert.match(card, /<figcaption>Before<\/figcaption>[\s\S]*<figcaption>After<\/figcaption>/);
+    assert.match(card, /data-home-show="before"[^>]*>Before<[\s\S]*data-home-show="after"[^>]*>After</);
     for (const image of images) {
       assert.equal(image.loading, "lazy");
       assert.equal(image.decoding, "async");

@@ -30,22 +30,22 @@ const cards = [...section.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
   .map((match) => ({ ...attributes(match[1]), body: match[2] }))
   .filter((card) => card.class?.split(/\s+/).includes("review-card"));
 
-test("homepage Google review summary matches the verified six-review profile", () => {
+test("homepage Google review summary matches the verified seven-review profile", () => {
   assert.ok(section, "reviews must remain in the static homepage HTML");
   const ratings = [...section.matchAll(/<strong\b[^>]*\bdata-google-rating(?:\s|>)[\s\S]*?<\/strong>/g)];
   const counts = [...section.matchAll(/<span\b[^>]*\bdata-google-count(?:\s|>)[\s\S]*?<\/span>/g)];
   assert.equal(ratings.length, 1);
   assert.equal(counts.length, 1);
   assert.equal(text(ratings[0][0]), "5.0 on Google");
-  assert.equal(text(counts[0][0]), "6 customer reviews");
+  assert.equal(text(counts[0][0]), "7 customer reviews");
 });
 
-test("homepage preserves all six distinct Google reviews and the three existing Yelp reviews", () => {
+test("homepage preserves all seven distinct Google reviews and the three existing Yelp reviews", () => {
   const ids = cards.map((card) => card["data-review-id"]);
-  assert.equal(cards.length, 9);
+  assert.equal(cards.length, 10);
   assert.equal(new Set(ids).size, cards.length, "review card IDs must be unique");
   assert.deepEqual(ids.filter((id) => id.startsWith("google-")).sort(), [
-    "google-bijan-shahidi", "google-terry-bingham", "google-cassie-professional",
+    "google-dmoney-s", "google-bijan-shahidi", "google-terry-bingham", "google-cassie-professional",
     "google-cassie-fast", "google-sam-extra-star", "google-jonathan-deck-boards",
   ].sort());
   assert.deepEqual(ids.filter((id) => id.startsWith("yelp-")).sort(), [
@@ -59,6 +59,7 @@ test("homepage preserves all six distinct Google reviews and the three existing 
 
 test("new verified Google reviews lead the carousel with accurate excerpts and attribution", () => {
   const expected = [
+    { id: "google-dmoney-s", author: "Dmoney S", quote: "Dom and Mike, did a fabulous job removing couches, and unwanted junk, same day. Highly recommend!" },
     { id: "google-bijan-shahidi", author: "Bijan Shahidi", quote: "Best guys to hire. \u2026 I would hire them back again." },
     { id: "google-terry-bingham", author: "Terry Bingham", quote: "Did a great job and took care of years of clutter." },
   ];

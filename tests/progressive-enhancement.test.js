@@ -116,7 +116,7 @@ test("content and navigation need no animation observer or reduced-motion overri
   }
 });
 
-function setupReviews({ missingControls = false, failInitialization = false } = {}) {
+function setupReviews({ missingControls = false, failInitialization = false, live = false } = {}) {
   const root = element("review-carousel");
   const stage = element();
   const previous = element();
@@ -127,7 +127,9 @@ function setupReviews({ missingControls = false, failInitialization = false } = 
     dataset: { reviewId: `review-${index}` }, textContent: `Customer review ${index}`,
   }));
   stage.children = slides;
-  stage.querySelectorAll = () => stage.children;
+  slides[3].dataset.reviewId = "yelp-retained";
+  stage.querySelectorAll = selector => selector === ".review-card" ? stage.children
+    : stage.children.filter(slide => slide.dataset.reviewId.startsWith("yelp-"));
   root.querySelector = selector => ({
     "[data-review-stage]": stage,
     "[data-review-previous]": missingControls ? null : previous,
@@ -147,11 +149,17 @@ function setupReviews({ missingControls = false, failInitialization = false } = 
   const context = {
     document,
     window: { matchMedia: () => ({ matches: false }), clearInterval: () => {}, setInterval: () => 1 },
-    fetch: async () => { fetchCalls++; return { ok: false }; },
+    fetch: async () => {
+      fetchCalls++;
+      return {
+        ok: live,
+        json: async () => ({ reviews: [{ id: "google-new", author: "Test", comment: "Thanks", rating: 5 }] }),
+      };
+    },
   };
   let error;
   try { vm.runInNewContext(reviewSource, context); } catch (caught) { error = caught; }
-  return { root, previous, next, slides, dots, status, error, fetchCalls };
+  return { root, previous, next, slides, stage, dots, status, error, fetchCalls };
 }
 
 test("review carousel starts with static cards even when the live feed is unavailable", () => {
@@ -176,4 +184,12 @@ test("incomplete or failed review initialization keeps the static presentation",
     assert.equal(reviews.fetchCalls, 0);
     assert.equal(reviews.slides.every(slide => slide.getAttribute("aria-hidden") !== "true"), true);
   }
+});
+
+test("Google responses replace Google cards while retaining the original Yelp reviews", async () => {
+  const reviews = setupReviews({ live: true });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(reviews.stage.children.map(card => card.dataset.reviewId), ["google-new", "yelp-retained"]);
+  reviews.next.emit("click");
+  assert.equal(reviews.stage.children[1].getAttribute("aria-hidden"), "false");
 });

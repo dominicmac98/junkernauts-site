@@ -256,3 +256,31 @@ test("priority service and location pages have contextual crawlable links outsid
     }
   }
 });
+
+test("homepage lists the full service catalog and regular county coverage", () => {
+  const home = indexable.find(page => page.route === "/");
+  const business = nodes(home.head).find(node => hasType(node, "LocalBusiness"));
+  assert.deepEqual(business.areaServed.map(place => place.name).sort(), [
+    "Jackson", "Lenawee", "Livingston", "Monroe", "Oakland", "Washtenaw", "Wayne",
+  ].map(county => county + " County, MI"));
+  const offers = business.hasOfferCatalog.itemListElement;
+  assert.equal(offers.length, serviceRoutes.size);
+  assert.deepEqual(new Set(offers.map(offer => new URL(offer.itemOffered.url).pathname)), serviceRoutes);
+  for (const { itemOffered } of offers) {
+    assert.equal(itemOffered["@id"], itemOffered.url + "#service");
+    assert.equal(itemOffered.provider["@id"], businessId);
+  }
+});
+
+test("each page has one main landmark and the homepage prioritizes just one comparison image", () => {
+  for (const page of indexable) {
+    assert.equal((page.html.match(/<main\b/g) ?? []).length, 1, page.file);
+  }
+  const home = pages.find(page => page.route === "/");
+  const photos = tags(home.html, "img").filter(tag => tag["data-home-photo"]);
+  assert.equal(photos.length, 14);
+  assert.equal(new Set(photos.map(photo => photo.src)).size, photos.length);
+  assert.deepEqual(photos.filter(photo => photo.fetchpriority === "high").map(photo => photo.src),
+    ["assets/garage-cleanout-before.webp"]);
+  assert.ok(photos.slice(2).every(photo => photo.loading === "lazy"));
+});

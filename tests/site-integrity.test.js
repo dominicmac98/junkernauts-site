@@ -138,7 +138,7 @@ for (const [page, pairClass, prefix, width, height] of [
     const pair = main.match(new RegExp(`<div\\b[^>]*class="[^"]*\\b${pairClass}\\b[^"]*"[^>]*>([\\s\\S]*?)<\\/div>`))?.[1];
     assert.ok(pair, "keep the two job photos together");
     assert.ok(main.indexOf(pair) > main.indexOf("</header>"));
-    assert.match(pair, /Before:[\s\S]*After:/);
+    assert.match(pair, page === "index.html" ? />Before<[\s\S]*>After</ : /Before:[\s\S]*After:/);
     const images = [...pair.matchAll(/<img\b[^>]*>/g)].map((match) => imageAttributes(match[0]));
     assert.equal(images.length, 2);
     for (const [index, stage] of ["before", "after"].entries()) {
@@ -192,7 +192,7 @@ for (const page of ["junk-removal-novi-mi.html", "furniture-removal.html"]) {
       assert.match(image, /alt="[^"]*Novi[^"]*"/);
       assert.match(image, /width="1600" height="1200" loading="lazy" decoding="async"/);
     }
-    assert.match(pair, /Before:[\s\S]*After:/);
+    assert.match(pair, page === "index.html" ? />Before<[\s\S]*>After</ : /Before:[\s\S]*After:/);
     assert.match(html, /id="novi-sectional-removal"/);
     assert.match(withoutContentLinks(html), /part of (?:a|the) (?:larger |house )?cleanout/);
     if (page === "junk-removal-novi-mi.html") {
@@ -211,7 +211,9 @@ for (const page of ["junk-removal-novi-mi.html", "furniture-removal.html"]) {
 for (const page of ["index.html", "service-areas.html", "construction-debris-removal.html"]) {
   test(`${page} shows the matched Monroe decking removal before and after`, async () => {
     const html = await readFile(path.join(publicDir, page), "utf8");
-    const pair = html.match(/<div class="photo-grid monroe-decking-comparison(?: reveal)?">([\s\S]*?)<\/div>/)?.[1];
+    const pair = page === "index.html"
+      ? html.match(/<article [^>]*id="monroe-project"[^>]*>([\s\S]*?)<\/article>/)?.[1]
+      : html.match(/<div class="photo-grid monroe-decking-comparison(?: reveal)?">([\s\S]*?)<\/div>/)?.[1];
     assert.ok(pair, "keep the Monroe job photos together");
     const images = [...pair.matchAll(/<img\b[^>]*>/g)].map((match) => match[0]);
     assert.equal(images.length, 2);
@@ -223,13 +225,13 @@ for (const page of ["index.html", "service-areas.html", "construction-debris-rem
       assert.equal(imageAttributes(image).loading, "lazy");
       assert.match(image, /decoding="async"/);
       assert.equal(imageAttributes(image).sizes, page === "index.html"
-        ? "(max-width: 720px) 90vw, 50vw" : "(max-width: 480px) 90vw, (max-width: 1565px) 44vw, 708px",
+        ? "(max-width: 720px) 90vw, (max-width: 1460px) 44vw, 640px" : "(max-width: 480px) 90vw, (max-width: 1565px) 44vw, 708px",
       "responsive photo sizes match the service or location gallery layout");
       const label = image.includes("removal-before.webp") ? "before" : "after";
       assert.ok(image.includes(`srcset="assets/monroe-decking-removal-${label}-800.webp 800w, assets/monroe-decking-removal-${label}.webp 1600w"`));
       await access(path.join(publicDir, `assets/monroe-decking-removal-${label}-800.webp`));
     }
-    assert.match(pair, /Before:[\s\S]*After:/);
+    assert.match(pair, page === "index.html" ? />Before<[\s\S]*>After</ : /Before:[\s\S]*After:/);
     assert.doesNotMatch(pair, /demolition/i, "these photos document hauling, not deck demolition");
     if (page === "service-areas.html") {
       assert.match(html, /id="monroe-decking-removal"/);
@@ -403,7 +405,7 @@ test("every local HTML asset and page reference resolves", async () => {
     const html = await readFile(htmlPath, "utf8");
     for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
       const reference = match[1];
-      if (/^(?:https?:|mailto:|tel:|#|javascript:|data:)/i.test(reference)) continue;
+      if (/^(?:https?:|mailto:|tel:|sms:|#|javascript:|data:)/i.test(reference)) continue;
 
       const cleanReference = decodeURIComponent(reference.split(/[?#]/, 1)[0]);
       if (!cleanReference) continue;

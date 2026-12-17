@@ -10,6 +10,7 @@
 
   if (!root || !stage || !previousButton || !nextButton || !dotsContainer) return;
 
+  const yelpCards = Array.from(stage.querySelectorAll('[data-review-id^="yelp-"]'));
   const refreshEvery = 5 * 60 * 1000;
   const rotateEvery = 6500;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -121,25 +122,11 @@
     if (!total) return;
 
     activeIndex = (nextIndex + total) % total;
-    const previousIndex = total > 2 ? (activeIndex - 1 + total) % total : -1;
-    const followingIndex = total > 1 ? (activeIndex + 1) % total : -1;
-
     slides.forEach((slide, index) => {
-      slide.classList.remove("is-active", "is-prev", "is-next");
-      slide.setAttribute("aria-hidden", "true");
-      slide.tabIndex = -1;
-
-      if (index === activeIndex) {
-        slide.classList.add("is-active");
-        slide.setAttribute("aria-hidden", "false");
-        slide.tabIndex = 0;
-      } else if (index === previousIndex) {
-        slide.classList.add("is-prev");
-        slide.setAttribute("aria-hidden", "false");
-      } else if (index === followingIndex) {
-        slide.classList.add("is-next");
-        slide.setAttribute("aria-hidden", "false");
-      }
+      const active = index === activeIndex;
+      slide.classList.toggle("is-active", active);
+      slide.setAttribute("aria-hidden", String(!active));
+      slide.tabIndex = active ? 0 : -1;
     });
 
     root.querySelectorAll(".review-dot").forEach((dot, index) => {
@@ -151,21 +138,9 @@
     if (announce && status) status.textContent = `Showing review ${activeIndex + 1} of ${total}.`;
   }
 
-  const bindSlideClicks = () => {
-    slides.forEach((slide, index) => {
-      slide.addEventListener("click", (event) => {
-        if (index === activeIndex) return;
-        event.preventDefault();
-        show(index);
-        restartRotation();
-      });
-    });
-  };
-
   const useStageSlides = () => {
     slides = Array.from(stage.querySelectorAll(".review-card"));
     signature = slides.map((slide) => slide.dataset.reviewId || slide.textContent.trim()).join("|");
-    bindSlideClicks();
     updateDots();
     show(0, false);
     restartRotation();
@@ -177,11 +152,10 @@
     const nextSignature = payload.reviews.map((review) => review.id).join("|");
     if (nextSignature === signature) return;
 
-    stage.replaceChildren(...payload.reviews.map(buildCard));
+    stage.replaceChildren(...payload.reviews.map(buildCard), ...yelpCards);
     slides = Array.from(stage.querySelectorAll(".review-card"));
     signature = nextSignature;
     activeIndex = 0;
-    bindSlideClicks();
     updateDots();
     show(0, false);
     restartRotation();
