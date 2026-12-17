@@ -271,7 +271,7 @@ test("Recent Jobs leads with the Ypsilanti basement and preserves Novi, Monroe a
   for (const image of ["before", "after", "loaded"]) {
     assert.ok(section.includes(`assets/ann-arbor-basement-cleanout-${image}.webp`));
   }
-  assert.match(html, /styles-20260707-real-photos\.css\?v=20261216-panels/);
+  assert.match(html, /styles-20260707-real-photos\.css\?v=1b5cb367c8/);
   const css = await readFile(path.join(publicDir, "styles-20260707-real-photos.css"), "utf8");
   assert.match(css, /\.photo-card img \{[^}]*height: auto;/);
 });
