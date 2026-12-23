@@ -136,12 +136,8 @@
 .past-work { margin-top: 32px; border-top: 1px solid var(--rule); }
 .past-work summary { color: var(--action); font-weight: 800; cursor: pointer; padding-top: 24px; }
 .past-work[open] summary { margin-bottom: 24px; }
-.load-photo { display: grid; grid-template-columns: auto 1fr; gap: 16px 9px; align-self: start; }
-.load-photo img { grid-column: 1 / -1; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 12px; object-fit: cover; }
-@media (max-width: 720px) {
-  .load-photo { display: flex; }
-  .load-photo img { width: 56px; height: 56px; border-radius: 4px; }
-}
+.load-photo { margin-top: 28px; }
+.load-photo img { width: 56px; height: 56px; border-radius: 4px; object-fit: cover; }
 .crew { display: grid; grid-template-columns: 42fr 50fr; gap: 8%; align-items: center; }
 .crew img { width: 100%; height: 430px; object-fit: cover; object-position: center 59%; border-radius: 12px; }
 .crew ol { list-style: decimal-leading-zero; padding-left: 30px; margin: 26px 0; }

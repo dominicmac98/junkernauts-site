@@ -74,14 +74,26 @@ async function webpDimensions(file) {
 }
 
 const ypsilantiProject = "assets/ypsilanti-basement-cleanout-";
+const tecumsehProject = "assets/tecumseh-hot-tub-removal-";
 
-test("Ypsilanti basement photos have full and mobile WebP sizes", async () => {
-  for (const stage of ["before", "after"]) {
-    const prefix = ypsilantiProject + stage;
-    assert.deepEqual(await webpDimensions(prefix + ".webp"), [1600, 1200], stage);
-    assert.deepEqual(await webpDimensions(prefix + "-800.webp"), [800, 600], stage);
-  }
-});
+for (const [name, project] of [["Ypsilanti basement", ypsilantiProject], ["Tecumseh hot tub", tecumsehProject]]) {
+  test(`${name} photos have full and mobile WebP sizes`, async () => {
+    for (const stage of ["before", "after"]) {
+      const prefix = project + stage;
+      assert.deepEqual(await webpDimensions(prefix + ".webp"), [1600, 1200], stage);
+      assert.deepEqual(await webpDimensions(prefix + "-800.webp"), [800, 600], stage);
+    }
+  });
+}
+
+function assertResponsivePhoto(image, prefix) {
+  assert.equal(image.src, prefix + ".webp");
+  assert.deepEqual([image.width, image.height], ["1600", "1200"]);
+  assert.ok(image.alt?.trim(), "describe each photo");
+  assert.ok(image.sizes?.trim());
+  assert.deepEqual(new Set(image.srcset.split(",").map(entry => entry.trim())),
+    new Set([`${prefix}-800.webp 800w`, `${prefix}.webp 1600w`]));
+}
 
 for (const file of ["index.html", "junk-removal-ypsilanti-mi.html", "basement-cleanouts.html"]) {
   test(`${file} shows both responsive Ypsilanti basement photos outside the banner`, async () => {
@@ -93,29 +105,47 @@ for (const file of ["index.html", "junk-removal-ypsilanti-mi.html", "basement-cl
     assert.equal(photos.length, 2, "show a before and after pair in the page content");
     for (const [index, stage] of ["before", "after"].entries()) {
       const image = photos[index];
-      const prefix = ypsilantiProject + stage;
-      assert.equal(image.src, prefix + ".webp");
-      assert.deepEqual([image.width, image.height], ["1600", "1200"]);
-      assert.ok(image.alt?.trim(), "describe each photo");
-      assert.ok(image.sizes?.trim());
-      assert.deepEqual(new Set(image.srcset.split(",").map(entry => entry.trim())),
-        new Set([`${prefix}-800.webp 800w`, `${prefix}.webp 1600w`]));
+      assertResponsivePhoto(image, ypsilantiProject + stage);
       if (file === "index.html") assert.equal(image["data-home-photo"], stage);
     }
   });
 }
 
-test("homepage preserves the existing Novi and South Lyon pairs while keeping Detroit photos off the homepage", async () => {
+test("light demolition pairs the Tecumseh hot tub removal photos with their stages", async () => {
+  const html = await readPublic("light-demolition.html");
+  const section = html.match(/<section\b[^>]*\bid="tecumseh-hot-tub-removal"[^>]*>([\s\S]*?)<\/section>/i)?.[1];
+  assert.ok(section, "link directly to the Tecumseh project");
+  const figures = [...section.matchAll(/<figure\b[^>]*>([\s\S]*?)<\/figure>/gi)];
+  assert.equal(figures.length, 2);
+  for (const [index, stage] of ["before", "after"].entries()) {
+    const figure = figures[index][1];
+    const image = attributes(figure.match(/<img\b[^>]*>/i)?.[0] ?? "");
+    assertResponsivePhoto(image, tecumsehProject + stage);
+    assert.equal(image.loading, "lazy");
+    assert.equal(image.decoding, "async");
+    const caption = figure.match(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i)?.[1] ?? "";
+    assert.match(caption.replace(/<[^>]*>/g, "").trim(), new RegExp(`^${stage}\\b`, "i"));
+  }
+});
+
+test("homepage features Tecumseh and Ypsilanti, retains Novi and South Lyon, and excludes Detroit", async () => {
   const html = await readPublic("index.html");
   const projectsStart = html.indexOf('id="more-local-jobs"');
   assert.ok(projectsStart >= 0, "preserve the original local-job gallery");
   const projects = html.slice(projectsStart, html.indexOf("</section>", projectsStart));
   const cards = [...projects.matchAll(/<article\b[^>]*\bdata-home-comparison\b[^>]*>([\s\S]*?)<\/article>/g)]
     .map((match) => match[1]);
-  assert.equal(cards.length, 7);
-  assert.ok(cards[0].includes(ypsilantiProject + "before.webp"));
-  assert.ok(cards[0].includes(ypsilantiProject + "after.webp"));
+  assert.equal(cards.length, 8);
+  const featured = projects.split("<details")[0];
+  assert.ok(featured.includes(tecumsehProject + "before.webp"));
+  assert.ok(featured.includes(ypsilantiProject + "before.webp"));
+  assert.ok(cards[0].includes(tecumsehProject + "before.webp"));
+  assert.match(cards[0], /href="service-areas#lenawee-county"[^>]*>\s*Tecumseh/);
+  assert.match(cards[0], /data-home-pause/);
+  assert.ok(cards[1].includes(ypsilantiProject + "before.webp"));
+  assert.ok(cards[1].includes(ypsilantiProject + "after.webp"));
   for (const [prefix, city, href] of [
+    ["tecumseh-hot-tub-removal", "Tecumseh", "light-demolition#tecumseh-hot-tub-removal"],
     ["novi-sectional-removal", "Novi", "furniture-removal#novi-sectional-removal"],
     ["south-lyon-shed-demolition", "South Lyon", "light-demolition#south-lyon-shed-demolition"],
   ]) {
@@ -125,16 +155,15 @@ test("homepage preserves the existing Novi and South Lyon pairs while keeping De
     assert.ok(card.includes(city));
     assert.ok(card.includes(`href="${href}"`));
     const images = [...card.matchAll(/<img\b[^>]*>/g)].map((match) => attributes(match[0]));
-    assert.deepEqual(images.map((image) => image.src), [
-      `assets/${prefix}-before.webp`, `assets/${prefix}-after.webp`,
-    ]);
+    assert.equal(images.length, 2);
     assert.match(card, /data-home-show="before"[^>]*>Before<[\s\S]*data-home-show="after"[^>]*>After</);
-    for (const image of images) {
+    for (const [index, stage] of ["before", "after"].entries()) {
+      const image = images[index];
+      assertResponsivePhoto(image, `assets/${prefix}-${stage}`);
+      assert.equal(image["data-home-photo"], stage);
       assert.equal(image.loading, "lazy");
       assert.equal(image.decoding, "async");
       assert.ok(image.alt.includes(city));
-      assert.equal(image.width, "1600");
-      assert.equal(image.height, "1200");
     }
   }
   assert.doesNotMatch(html, /detroit-construction-yard-cleanup|IMG_2327/i);

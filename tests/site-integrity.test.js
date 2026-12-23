@@ -246,7 +246,7 @@ for (const page of ["index.html", "service-areas.html", "construction-debris-rem
   });
 }
 
-test("Recent Jobs leads with the Ypsilanti basement and preserves Novi, Monroe and Ann Arbor", async () => {
+test("Recent Jobs leads with Tecumseh and Ypsilanti and preserves Novi, Monroe and Ann Arbor", async () => {
   const html = await readFile(path.join(publicDir, "index.html"), "utf8");
   const section = html.match(/<section class="job-gallery-section"[\s\S]*?<\/section>/)?.[0];
   assert.ok(section);
@@ -254,7 +254,9 @@ test("Recent Jobs leads with the Ypsilanti basement and preserves Novi, Monroe a
   assert.match(section, />Recent Jobs</);
   const photos = [...section.matchAll(/<img\b[^>]*>/g)].map(match => imageAttributes(match[0]))
     .filter(photo => photo["data-home-photo"]);
-  assert.deepEqual(photos.slice(0, 2).map(photo => photo.src), [
+  assert.deepEqual(photos.slice(0, 4).map(photo => photo.src), [
+    "assets/tecumseh-hot-tub-removal-before.webp",
+    "assets/tecumseh-hot-tub-removal-after.webp",
     "assets/ypsilanti-basement-cleanout-before.webp",
     "assets/ypsilanti-basement-cleanout-after.webp",
   ]);
